@@ -5,15 +5,14 @@ import TagFilterGroup from './TagFilterGroup'
 import RatingFilterGroup from './RatingFilterGroup'
 import MobileFilterToggle from './MobileFilterToggle'
 import { useAlbums } from '../hooks/useAlbums'
+import { openCompletion } from '../utils/completionStore'
 import { LISTEN_STATUSES } from '../utils/format'
 
 const EMPTY_FILTERS = { genres: new Set(), statuses: new Set(), tags: new Set(), ratings: new Set(), sort: 'title' }
 
 export default function AlbumsTab() {
-  const { items, addItem, removeItem, setStatus, setRating, toggleTag, renameTag, deleteTag } = useAlbums()
+  const { items, addItem, removeItem, setStatus, setCompletedAt, setRating, toggleTag, renameTag, deleteTag } = useAlbums()
   const [filters, setFilters] = useState(EMPTY_FILTERS)
-  const [justCompletedIds, setJustCompletedIds] = useState(new Set())
-  const [pendingWasInProgress, setPendingWasInProgress] = useState(new Set())
 
   const existingIds = useMemo(() => new Set(items.map((i) => i.id)), [items])
 
@@ -39,42 +38,17 @@ export default function AlbumsTab() {
     })
   }
 
-  function handleSetStatus(id, status) {
-    if (status === 'listened') {
-      const current = items.find((i) => i.id === id)
-      setJustCompletedIds((prev) => new Set(prev).add(id))
-      if (current?.status === 'listening') {
-        setPendingWasInProgress((prev) => new Set(prev).add(id))
-      }
-    }
-    setStatus(id, status)
-  }
-
-  function handleSetRating(id, rating) {
-    setJustCompletedIds((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
-    setPendingWasInProgress((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
+  function saveCompletion(id, { rating, completedAt }) {
     setRating(id, rating)
+    setCompletedAt(id, completedAt)
   }
 
-  function handleSkipRating(id) {
-    setJustCompletedIds((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
-    setPendingWasInProgress((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
+  function handleSetStatus(id, status) {
+    const current = items.find((i) => i.id === id)
+    setStatus(id, status)
+    if (status === 'listened' && current && current.status !== 'listened') {
+      openCompletion({ kind: 'albums', item: current, onSave: (v) => saveCompletion(id, v) })
+    }
   }
 
   const hasActiveFilters =
@@ -89,8 +63,7 @@ export default function AlbumsTab() {
         if (!filters.statuses.has(item.status)) return false
       } else if (
         item.status === 'listened' &&
-        filters.tags.size === 0 &&
-        !justCompletedIds.has(item.id)
+        filters.tags.size === 0
       ) {
         return false
       }
@@ -104,13 +77,13 @@ export default function AlbumsTab() {
       return b.addedAt - a.addedAt
     })
     return list
-  }, [items, filters, justCompletedIds])
+  }, [items, filters])
 
   const listeningItems = visibleItems.filter(
-    (i) => i.status === 'listening' || pendingWasInProgress.has(i.id)
+    (i) => i.status === 'listening'
   )
   const restItems = visibleItems.filter(
-    (i) => i.status !== 'listening' && !pendingWasInProgress.has(i.id)
+    (i) => i.status !== 'listening'
   )
 
   return (
@@ -198,9 +171,7 @@ export default function AlbumsTab() {
                 onSetStatus={handleSetStatus}
                 onRemove={removeItem}
                 onToggleTag={toggleTag}
-                onSetRating={handleSetRating}
-                onSkipRating={handleSkipRating}
-                isPendingRating={justCompletedIds.has(item.id)}
+                onSetRating={setRating}
                 allTags={allTags}
                 dimDone={filters.tags.size === 0}
               />
@@ -223,9 +194,7 @@ export default function AlbumsTab() {
               onSetStatus={handleSetStatus}
               onRemove={removeItem}
               onToggleTag={toggleTag}
-              onSetRating={handleSetRating}
-              onSkipRating={handleSkipRating}
-              isPendingRating={justCompletedIds.has(item.id)}
+              onSetRating={setRating}
               allTags={allTags}
               dimDone={filters.tags.size === 0}
             />

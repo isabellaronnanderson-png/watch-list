@@ -4,8 +4,8 @@ import { useReadlist } from '../hooks/useReadlist'
 import { useListenlist } from '../hooks/useListenlist'
 import { useAlbums } from '../hooks/useAlbums'
 import { useGameslist } from '../hooks/useGameslist'
-import { posterUrl } from '../api/tmdb'
-import { coverUrl as openLibraryCoverUrl } from '../api/openLibrary'
+import { describeEntry } from '../utils/entryInfo'
+import { openCompletion } from '../utils/completionStore'
 
 const KINDS = [
   { id: 'watch', label: 'Watch', accent: '31, 63, 191' },
@@ -16,45 +16,6 @@ const KINDS = [
 ]
 const KIND_BY_ID = Object.fromEntries(KINDS.map((k) => [k.id, k]))
 
-function describe(kind, item) {
-  switch (kind) {
-    case 'watch':
-      return {
-        tag: item.mediaType === 'tv' ? 'TV' : 'Film',
-        sub: item.year,
-        cover: item.posterPath ? posterUrl(item.posterPath, 'w185') : null,
-      }
-    case 'read':
-      return {
-        tag: 'Book',
-        sub: item.author,
-        cover: item.coverUrl || (item.coverId ? openLibraryCoverUrl(item.coverId, 'M') : null),
-      }
-    case 'listen':
-      return {
-        tag: 'Listen',
-        sub: item.author || item.subtitle,
-        cover: item.coverUrl || (item.coverId ? openLibraryCoverUrl(item.coverId, 'M') : null),
-      }
-    case 'albums':
-      return { tag: 'Album', sub: item.artist, cover: item.coverUrl }
-    default:
-      return { tag: 'Game', sub: item.year, cover: item.coverUrl }
-  }
-}
-
-function toInputDate(ts) {
-  const d = new Date(ts)
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
-// Noon local time, so the day never shifts because of time zones.
-function fromInputDate(value) {
-  const [y, m, d] = value.split('-').map(Number)
-  return new Date(y, m - 1, d, 12, 0, 0).getTime()
-}
-
 export default function DiaryTab() {
   const watch = useWatchlist()
   const read = useReadlist()
@@ -62,14 +23,20 @@ export default function DiaryTab() {
   const albums = useAlbums()
   const games = useGameslist()
   const [kindFilter, setKindFilter] = useState('all')
-  const [editingKey, setEditingKey] = useState(null)
 
-  const setters = {
-    watch: watch.setCompletedAt,
-    read: read.setCompletedAt,
-    listen: listen.setCompletedAt,
-    albums: albums.setCompletedAt,
-    games: games.setCompletedAt,
+  const hooks = { watch, read, listen, albums, games }
+
+  function editEntry(kind, item) {
+    const h = hooks[kind]
+    openCompletion({
+      mode: 'edit',
+      kind,
+      item,
+      onSave: ({ rating, completedAt }) => {
+        h.setRating(item.id, rating)
+        h.setCompletedAt(item.id, completedAt)
+      },
+    })
   }
 
   const sources = [
@@ -146,7 +113,7 @@ export default function DiaryTab() {
             <ul className="diary-list">
               {month.entries.map(({ kind, item }) => {
                 const entryKey = `${kind}:${item.id}`
-                const info = describe(kind, item)
+                const info = describeEntry(kind, item)
                 const accent = KIND_BY_ID[kind].accent
                 const d = new Date(item.completedAt)
                 return (
@@ -159,9 +126,9 @@ export default function DiaryTab() {
                       <button
                         type="button"
                         className="diary-date-btn"
-                        onClick={() => setEditingKey(editingKey === entryKey ? null : entryKey)}
-                        title="Change the date"
-                        aria-label={`Finished ${d.toLocaleDateString('en-GB')}. Change the date`}
+                        onClick={() => editEntry(kind, item)}
+                        title="Edit date and rating"
+                        aria-label={`Finished ${d.toLocaleDateString('en-GB')}. Edit date and rating`}
                       >
                         <span className="diary-day">{d.getDate()}</span>
                         <span className="diary-weekday">
@@ -178,25 +145,6 @@ export default function DiaryTab() {
                         <span className="diary-tag">{info.tag}</span>
                         {info.sub ? <span>{info.sub}</span> : null}
                       </div>
-                      {editingKey === entryKey ? (
-                        <label className="diary-edit">
-                          <span>Finished on</span>
-                          <input
-                            type="date"
-                            className="diary-date-input"
-                            autoFocus
-                            max={toInputDate(Date.now())}
-                            defaultValue={toInputDate(item.completedAt)}
-                            onChange={(e) => {
-                              if (e.target.value) {
-                                setters[kind](item.id, fromInputDate(e.target.value))
-                                setEditingKey(null)
-                              }
-                            }}
-                            onBlur={() => setEditingKey(null)}
-                          />
-                        </label>
-                      ) : null}
                     </div>
                     {item.rating > 0 ? (
                       <div className="diary-stars" aria-label={`${item.rating} out of 5`}>

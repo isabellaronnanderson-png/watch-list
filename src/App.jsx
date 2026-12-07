@@ -11,6 +11,7 @@ import GamesTab from './components/GamesTab'
 import WatchLaterTab from './components/WatchLaterTab'
 import ArticlesTab from './components/ArticlesTab'
 import DiaryTab from './components/DiaryTab'
+import CompletionModal from './components/CompletionModal'
 
 function AppShell() {
   const [tab, setTab] = useState('watch')
@@ -27,6 +28,7 @@ function AppShell() {
       {tab === 'watchlater' && <WatchLaterTab />}
       {tab === 'articles' && <ArticlesTab />}
       {tab === 'diary' && <DiaryTab />}
+      <CompletionModal />
     </div>
   )
 }

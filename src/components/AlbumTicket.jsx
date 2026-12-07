@@ -5,7 +5,6 @@ import { LISTEN_STATUSES, ticketNumber } from '../utils/format'
 import StatusStub from './StatusStub'
 import TagMenu from './TagMenu'
 import StarRating from './StarRating'
-import InlineRatingPrompt from './InlineRatingPrompt'
 
 const LABELS = { want: 'Want', listening: 'Listening', listened: 'Listened' }
 
@@ -15,10 +14,8 @@ export default function AlbumTicket({
   onRemove,
   onToggleTag,
   onSetRating,
-  onSkipRating,
   allTags,
   dimDone = true,
-  isPendingRating = false,
 }) {
   const [expanded, setExpanded] = useState(false)
   const isPicked = usePickedId() === item.id
@@ -27,7 +24,7 @@ export default function AlbumTicket({
   return (
     <article
       id={item.id}
-      className={`media-card media-card-h${item.status === 'listened' && dimDone ? ' is-done' : ''}${expanded ? ' is-expanded' : ''}${isPicked ? ' is-picked' : ''}${isPendingRating ? ' is-rating' : ''}`}
+      className={`media-card media-card-h${item.status === 'listened' && dimDone ? ' is-done' : ''}${expanded ? ' is-expanded' : ''}${isPicked ? ' is-picked' : ''}`}
     >
       <button
         className="media-card-remove media-card-remove-left"
@@ -91,25 +88,15 @@ export default function AlbumTicket({
           <span className="media-card-runtime">
             {item.trackCount ? `${item.trackCount} tracks` : '— tracks'}
           </span>
-          {!isPendingRating && (
-            <StarRating rating={item.rating} onSetRating={(r) => onSetRating(item.id, r)} />
-          )}
+          <StarRating rating={item.rating} onSetRating={(r) => onSetRating(item.id, r)} />
           <div className="media-card-barcode" />
           <span className="media-card-ticket-no">Admit One · No. {ticketNumber(item.id)}</span>
-          {isPendingRating ? (
-            <InlineRatingPrompt
-              rating={item.rating}
-              onSetRating={(r) => onSetRating(item.id, r)}
-              onSkip={() => onSkipRating(item.id)}
-            />
-          ) : (
-            <StatusStub
+          <StatusStub
               statuses={LISTEN_STATUSES}
               status={item.status}
               onSetStatus={(s) => onSetStatus(item.id, s)}
               labels={LABELS}
             />
-          )}
         </div>
       </div>
     </article>

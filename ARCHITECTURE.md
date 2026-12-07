@@ -60,15 +60,18 @@ Seven media tabs, in this order, plus the Diary view (see below). Every tab foll
 
 ## Behaviors that span tabs
 
-**Completion + rating** (Watch, Read, Listen, Play, Albums; not Articles/YouTube)
-- Marking something done fires confetti (`utils/confetti.js`, called from `StatusStub`, `SeasonStatusControl`,
-  `TvStatusControl`).
-- Each tab wraps `setStatus`/`setRating` in `handleSetStatus`/`handleSetRating`/`handleSkipRating` and tracks two sets:
-  `justCompletedIds` (keeps the finished card visible instead of hiding it) and `pendingWasInProgress`
-  (keeps it in the "Currently ..." section). Both clear when the person rates or skips. There is deliberately **no timeout**.
-- Cards receive `isPendingRating` and swap the status buttons for `InlineRatingPrompt` (animated stars, confetti,
-  commits the rating about 0.8s after a tap so the animation can play). Pending cards get the `.is-rating` glow.
-- Finished items are hidden by default unless a status or tag filter is active.
+**Completion popup** (Watch, Read, Listen, Play, Albums; not Articles/YouTube)
+- Marking something done applies the status straight away (the hook stamps `completedAt`, see Diary) and then opens the
+  "Finished" popup (`components/CompletionModal.jsx`, mounted once in `App.jsx`) with a star rating and a date picker.
+- Tabs open it from `handleSetStatus` (and, in Watch, `handleToggleSeason` when the last season completes) with
+  `openCompletion({ kind, item, onSave })` from `utils/completionStore.js`. `onSave({ rating, completedAt })` calls the hook's
+  `setRating` and `setCompletedAt`. Nothing is saved until she presses **Save** (so typing a date never commits early).
+- Skip / Esc / clicking outside keeps the item done, dated today, with no rating. Saving a rating fires confetti.
+- The Diary reuses the same popup in `mode: 'edit'` (tap a day number) to change the date and rating; Cancel changes nothing.
+- `utils/entryInfo.js` (`describeEntry`) gives the type label, byline and cover for any tab; used by the popup and the Diary.
+- Cards still show `StarRating` for changing a rating later. The old inline rating prompt (`InlineRatingPrompt`,
+  `justCompletedIds`, `pendingWasInProgress`, `isPendingRating`) was removed. Finished items now leave the default view
+  immediately (they stay visible when a status or tag filter is active).
 - Articles and YouTube have **no rating UI** (removed on purpose). The `rating` field still exists but is unused.
 
 **Pick for me**
@@ -108,10 +111,12 @@ view over the existing lists, not a new data store, so there is **no new storage
   Watch, Read, Listen, Albums and Play hooks, and by TV `toggleSeason` / `updateSeasonCount`.
 - Each of those hooks also exposes `setCompletedAt(id, ts)` so the Diary can correct a date (tap the day number).
 - `components/DiaryTab.jsx` mounts the five hooks, collects items that have `completedAt`, groups by month, filters by type.
+  Tapping a day number opens the completion popup in edit mode.
 - Items finished **before** the Diary existed have no `completedAt` and are not shown. This is deliberate (the diary starts
   from the day it shipped). Articles and YouTube are not included (no done/rating flow).
 - Adding a new tab that has a done status: add its status to `DONE_STATUSES`, use `stampCompletion` in its `setStatus`,
-  expose `setCompletedAt`, and register it in `DiaryTab.jsx` (`KINDS`, `sources`, `setters`, `describe`).
+  expose `setCompletedAt`, call `openCompletion` from its `handleSetStatus`, and register it in `DiaryTab.jsx` (`KINDS`, `sources`, `hooks`)
+  and `utils/entryInfo.js`.
 
 ## Adding a new tab (checklist)
 

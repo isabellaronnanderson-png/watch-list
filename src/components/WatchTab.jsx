@@ -5,6 +5,7 @@ import TicketGrid, { EmptyState } from './TicketGrid'
 import { useWatchlist } from '../hooks/useWatchlist'
 import { getGenreMaps, getDetails } from '../api/tmdb'
 import { RUNTIME_BUCKETS } from '../utils/format'
+import { openCompletion } from '../utils/completionStore'
 
 const EMPTY_FILTERS = {
   genres: new Set(),
@@ -23,6 +24,7 @@ export default function WatchTab() {
     addItem,
     removeItem,
     setStatus,
+    setCompletedAt,
     setRating,
     toggleSeason,
     updateSeasonCount,
@@ -33,8 +35,6 @@ export default function WatchTab() {
   const [genreMaps, setGenreMaps] = useState(null)
   const [configError, setConfigError] = useState(null)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
-  const [justCompletedIds, setJustCompletedIds] = useState(new Set())
-  const [pendingWasWatching, setPendingWasWatching] = useState(new Set())
   const checkedForNewSeasons = useRef(false)
 
   useEffect(() => {
@@ -92,61 +92,29 @@ export default function WatchTab() {
     })
   }
 
-  // Marking something Watched removes it from the default view - but if it
-  // just happened this session, keep it visible (dimmed) until the person
-  // acts on the rating prompt, rather than yanking the card out from under them.
-  // If it was in "Currently Watching", keep it there too - don't let it jump
-  // down to the general reel until the rating is actually resolved.
+  function saveCompletion(id, { rating, completedAt }) {
+    setRating(id, rating)
+    setCompletedAt(id, completedAt)
+  }
+
   function handleSetStatus(id, status) {
-    if (status === 'watched') {
-      const current = items.find((i) => i.id === id)
-      setJustCompletedIds((prev) => new Set(prev).add(id))
-      if (current?.status === 'watching') {
-        setPendingWasWatching((prev) => new Set(prev).add(id))
-      }
-    }
+    const current = items.find((i) => i.id === id)
     setStatus(id, status)
+    if (status === 'watched' && current && current.status !== 'watched') {
+      openCompletion({ kind: 'watch', item: current, onSave: (v) => saveCompletion(id, v) })
+    }
   }
 
   function handleToggleSeason(id, seasonIndex) {
     const item = items.find((i) => i.id === id)
+    toggleSeason(id, seasonIndex)
     if (item?.seasons) {
-      const willComplete = !item.seasons[seasonIndex] && item.seasons.every((s, idx) => (idx === seasonIndex ? true : s))
+      const willComplete =
+        !item.seasons[seasonIndex] && item.seasons.every((s, idx) => (idx === seasonIndex ? true : s))
       if (willComplete) {
-        setJustCompletedIds((prev) => new Set(prev).add(id))
-        if (item.status === 'watching') {
-          setPendingWasWatching((prev) => new Set(prev).add(id))
-        }
+        openCompletion({ kind: 'watch', item, onSave: (v) => saveCompletion(id, v) })
       }
     }
-    toggleSeason(id, seasonIndex)
-  }
-
-  function handleSetRating(id, rating) {
-    setJustCompletedIds((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
-    setPendingWasWatching((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
-    setRating(id, rating)
-  }
-
-  function handleSkipRating(id) {
-    setJustCompletedIds((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
-    setPendingWasWatching((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
   }
 
   const hasActiveFilters =
@@ -167,13 +135,11 @@ export default function WatchTab() {
         if (!filters.statuses.has(item.status)) return false
       } else if (
         item.status === 'watched' &&
-        filters.tags.size === 0 &&
-        !justCompletedIds.has(item.id)
+        filters.tags.size === 0
       ) {
         // Finished titles stay out of the way by default; select "Watched" to see
         // them, or filter by a tag - tagged items (rewatch favorites etc.) stay
-        // visible regardless of watched status. Items that JUST finished this
-        // session stay visible too, until rated or the prompt is dismissed.
+        // visible regardless of watched status.
         return false
       }
       if (filters.genres.size > 0) {
@@ -206,13 +172,13 @@ export default function WatchTab() {
     })
 
     return list
-  }, [items, filters, justCompletedIds])
+  }, [items, filters])
 
   const watchingItems = visibleItems.filter(
-    (i) => i.status === 'watching' || pendingWasWatching.has(i.id)
+    (i) => i.status === 'watching'
   )
   const restItems = visibleItems.filter(
-    (i) => i.status !== 'watching' && !pendingWasWatching.has(i.id)
+    (i) => i.status !== 'watching'
   )
 
   return (
@@ -256,12 +222,10 @@ export default function WatchTab() {
             onToggleSeason={handleToggleSeason}
             onRemove={removeItem}
             onToggleTag={toggleTag}
-            onSetRating={handleSetRating}
-            onSkipRating={handleSkipRating}
+            onSetRating={setRating}
             allTags={allTags}
             inWatchingSection
             dimDone={filters.tags.size === 0}
-            pendingRatingIds={justCompletedIds}
           />
           <div className="section-divider" />
         </>
@@ -278,11 +242,9 @@ export default function WatchTab() {
           onToggleSeason={handleToggleSeason}
           onRemove={removeItem}
           onToggleTag={toggleTag}
-          onSetRating={handleSetRating}
-          onSkipRating={handleSkipRating}
+          onSetRating={setRating}
           allTags={allTags}
           dimDone={filters.tags.size === 0}
-          pendingRatingIds={justCompletedIds}
         />
       ) : (
         watchingItems.length === 0 && <EmptyState hasAnyItems={items.length > 0} />

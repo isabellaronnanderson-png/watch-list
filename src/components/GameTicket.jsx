@@ -5,7 +5,6 @@ import { GAME_STATUSES, ticketNumber } from '../utils/format'
 import StatusStub from './StatusStub'
 import TagMenu from './TagMenu'
 import StarRating from './StarRating'
-import InlineRatingPrompt from './InlineRatingPrompt'
 
 const LABELS = { want: 'Want', playing: 'Playing', played: 'Played' }
 const MODE_LABELS = { singleplayer: 'Singleplayer', multiplayer: 'Multiplayer' }
@@ -16,10 +15,8 @@ export default function GameTicket({
   onRemove,
   onToggleTag,
   onSetRating,
-  onSkipRating,
   allTags,
   dimDone = true,
-  isPendingRating = false,
 }) {
   const [expanded, setExpanded] = useState(false)
   const isPicked = usePickedId() === item.id
@@ -28,7 +25,7 @@ export default function GameTicket({
   return (
     <article
       id={item.id}
-      className={`media-card${item.status === 'played' && dimDone ? ' is-done' : ''}${expanded ? ' is-expanded' : ''}${isPicked ? ' is-picked' : ''}${isPendingRating ? ' is-rating' : ''}`}
+      className={`media-card${item.status === 'played' && dimDone ? ' is-done' : ''}${expanded ? ' is-expanded' : ''}${isPicked ? ' is-picked' : ''}`}
     >
       <button
         className="media-card-remove media-card-remove-left"
@@ -108,25 +105,15 @@ export default function GameTicket({
           <span className="media-card-runtime">
             {item.playtimeHours ? `~${item.playtimeHours}H` : '— H'}
           </span>
-          {!isPendingRating && (
-            <StarRating rating={item.rating} onSetRating={(r) => onSetRating(item.id, r)} />
-          )}
+          <StarRating rating={item.rating} onSetRating={(r) => onSetRating(item.id, r)} />
           <div className="media-card-barcode" />
           <span className="media-card-ticket-no">Admit One · No. {ticketNumber(item.id)}</span>
-          {isPendingRating ? (
-            <InlineRatingPrompt
-              rating={item.rating}
-              onSetRating={(r) => onSetRating(item.id, r)}
-              onSkip={() => onSkipRating(item.id)}
-            />
-          ) : (
-            <StatusStub
+          <StatusStub
               statuses={GAME_STATUSES}
               status={item.status}
               onSetStatus={(s) => onSetStatus(item.id, s)}
               labels={LABELS}
             />
-          )}
         </div>
       </div>
     </article>
