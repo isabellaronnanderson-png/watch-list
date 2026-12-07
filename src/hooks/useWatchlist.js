@@ -138,6 +138,18 @@ export function useWatchlist() {
     setItems((prev) => prev.map((p) => (p.id === id ? { ...p, rating } : p)))
   }, [])
 
+  // Older TV shows were saved without season tracking. Once TMDB tells us how many
+  // seasons there are, give them a seasons array (all ticked if already Watched).
+  const initSeasons = useCallback((id, count) => {
+    setItems((prev) =>
+      prev.map((p) => {
+        if (p.id !== id || Array.isArray(p.seasons) || !(count > 0)) return p
+        const seasons = Array(count).fill(p.status === 'watched')
+        return { ...p, seasons, numberOfSeasons: count, seasonLogs: p.seasonLogs || [] }
+      })
+    )
+  }, [])
+
   // TV diary: one entry per finished season (rating + date), kept in seasonLogs.
   const logSeason = useCallback((id, season, { rating, completedAt }) => {
     setItems((prev) =>
@@ -189,6 +201,7 @@ export function useWatchlist() {
     setCompletedAt,
     setRating,
     logSeason,
+    initSeasons,
     toggleSeason,
     updateSeasonCount,
     toggleTag,

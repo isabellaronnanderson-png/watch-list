@@ -27,6 +27,7 @@ export default function WatchTab() {
     setCompletedAt,
     setRating,
     logSeason,
+    initSeasons,
     toggleSeason,
     updateSeasonCount,
     toggleTag,
@@ -36,7 +37,7 @@ export default function WatchTab() {
   const [genreMaps, setGenreMaps] = useState(null)
   const [configError, setConfigError] = useState(null)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
-  const checkedForNewSeasons = useRef(false)
+  const checkedTvIds = useRef(new Set())
 
   useEffect(() => {
     getGenreMaps()
@@ -44,26 +45,25 @@ export default function WatchTab() {
       .catch((err) => setConfigError(err.message))
   }, [])
 
-  // Once per app load, quietly re-check TMDB for TV shows to see if a new season
-  // has aired since it was added. If so, extend the seasons array (unwatched) and
-  // let the status fall back out of "watched" so it resurfaces in the main list.
+  // Once per TV show per app load, quietly check TMDB: shows saved before season
+  // tracking get their seasons set up, and shows with a newly aired season get it
+  // added (unwatched) so they resurface in the main list.
   useEffect(() => {
-    if (checkedForNewSeasons.current) return
-    checkedForNewSeasons.current = true
-    const tvItems = items.filter((i) => i.mediaType === 'tv' && Array.isArray(i.seasons))
-    tvItems.forEach((item) => {
+    items.forEach((item) => {
+      if (item.mediaType !== 'tv' || !item.tmdbId || checkedTvIds.current.has(item.id)) return
+      checkedTvIds.current.add(item.id)
       getDetails('tv', item.tmdbId)
         .then((details) => {
-          if (details.numberOfSeasons && details.numberOfSeasons > item.seasons.length) {
-            updateSeasonCount(item.id, details.numberOfSeasons)
-          }
+          const count = details.numberOfSeasons
+          if (!count) return
+          if (!Array.isArray(item.seasons)) initSeasons(item.id, count)
+          else if (count > item.seasons.length) updateSeasonCount(item.id, count)
         })
         .catch(() => {
           // Silently ignore - not worth surfacing an error banner for a background check.
         })
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [items, initSeasons, updateSeasonCount])
 
   const existingIds = useMemo(() => new Set(items.map((i) => i.id)), [items])
 

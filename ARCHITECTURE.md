@@ -37,8 +37,8 @@ Seven media tabs, in this order, plus the Diary view (see below). Every tab foll
   (`WATCH_STATUSES`, `READ_STATUSES`, `LISTEN_STATUSES` (also used by Albums), `GAME_STATUSES`).
 - Shared factories: `hooks/tagHelpers.js` (toggle/rename/delete tags), `hooks/ratingHelpers.js` (setRating).
 - Tags are per tab. "Favorite" is built in and protected.
-- **TV shows** (Watch only): `seasons` is a boolean array. Status is derived from it. On load the app re-checks TMDB
-  for new seasons and extends the array. The "Watching" section uses `SeasonStatusControl`, the library
+- **TV shows** (Watch only): `seasons` is a boolean array. Status is derived from it. On load the app checks TMDB once per show:
+  it extends the array for new seasons and, for older shows saved without `seasons`, creates it (`initSeasons`). The "Watching" section uses `SeasonStatusControl`, the library
   uses `TvStatusControl`.
 
 ## Cloud sync (Supabase)
