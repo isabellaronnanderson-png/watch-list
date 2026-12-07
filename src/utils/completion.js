@@ -11,10 +11,12 @@ export function isDone(status) {
 
 // Given the item before and after a change, returns the "after" item with
 // `completedAt` set, kept or removed as appropriate.
-export function stampCompletion(before, after) {
+// Pass { stamp: false } to leave a newly finished item undated (used for TV shows,
+// whose diary entries are logged per season instead).
+export function stampCompletion(before, after, { stamp = true } = {}) {
   const wasDone = isDone(before.status)
   const nowDone = isDone(after.status)
-  if (nowDone && !wasDone) return { ...after, completedAt: Date.now() }
+  if (nowDone && !wasDone) return stamp ? { ...after, completedAt: Date.now() } : after
   if (!nowDone && 'completedAt' in after) {
     const { completedAt, ...rest } = after
     return rest

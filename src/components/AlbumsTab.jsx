@@ -69,7 +69,7 @@ export default function AlbumsTab() {
       }
       if (filters.genres.size > 0 && !item.genres?.some((g) => filters.genres.has(g))) return false
       if (filters.tags.size > 0 && !item.tags?.some((t) => filters.tags.has(t))) return false
-      if (filters.ratings.size > 0 && !filters.ratings.has(item.rating)) return false
+      if (filters.ratings.size > 0 && !filters.ratings.has(Math.floor(item.rating))) return false
       return true
     })
     list = [...list].sort((a, b) => {

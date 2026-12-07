@@ -1231,23 +1231,82 @@ input:focus-visible,
 }
 
 .star-btn {
+  position: relative;
+  display: inline-block;
   background: none;
   border: none;
   padding: 0;
   font-size: 15px;
   line-height: 1;
-  color: var(--text-faint);
   cursor: pointer;
-  transition: color 0.1s ease, transform 0.1s ease;
+  transition: transform 0.1s ease;
 }
 
 .star-btn:hover {
-  color: var(--tab-accent);
-  transform: scale(1.15);
+  transform: scale(1.12);
 }
 
-.star-btn.is-filled {
+.star-glyph {
+  color: var(--text-faint);
+}
+
+.star-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  white-space: nowrap;
   color: var(--tab-accent);
+  pointer-events: none;
+}
+
+.star-rating-modal {
+  gap: 4px;
+  margin-top: 0;
+}
+
+.star-rating-modal .star-btn {
+  font-size: 34px;
+}
+
+.star-rating-modal .star-glyph {
+  color: var(--border);
+}
+
+.star-rating-modal .star-fill {
+  color: var(--text);
+}
+
+.star-display {
+  display: inline-flex;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.sd-star {
+  position: relative;
+  display: inline-block;
+}
+
+.sd-glyph {
+  color: var(--border);
+}
+
+.sd-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.cm-hint {
+  margin: -6px 0 16px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 .media-card-barcode {

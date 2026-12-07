@@ -13,6 +13,12 @@ function deriveStatus(seasons) {
   return 'watching'
 }
 
+// Drops season diary entries for seasons that are no longer ticked.
+function pruneSeasonLogs(item) {
+  if (!Array.isArray(item.seasonLogs) || !Array.isArray(item.seasons)) return item
+  return { ...item, seasonLogs: item.seasonLogs.filter((l) => item.seasons[l.season - 1]) }
+}
+
 // Repairs items saved by older versions of the app.
 function migrateItem(item) {
   const migrated = { ...item }
@@ -38,6 +44,8 @@ function migrateItem(item) {
     const allTrue = migrated.status === 'watched'
     migrated.seasons = Array(migrated.numberOfSeasons).fill(allTrue)
   }
+
+  if (migrated.mediaType === 'tv' && !Array.isArray(migrated.seasonLogs)) migrated.seasonLogs = []
 
   delete migrated.watched
   delete migrated.providers
@@ -130,13 +138,28 @@ export function useWatchlist() {
     setItems((prev) => prev.map((p) => (p.id === id ? { ...p, rating } : p)))
   }, [])
 
+  // TV diary: one entry per finished season (rating + date), kept in seasonLogs.
+  const logSeason = useCallback((id, season, { rating, completedAt }) => {
+    setItems((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p
+        const others = (p.seasonLogs || []).filter((l) => l.season !== season)
+        const seasonLogs = [...others, { season, rating, completedAt }].sort(
+          (a, b) => a.season - b.season
+        )
+        return { ...p, seasonLogs }
+      })
+    )
+  }, [])
+
   // TV shows: toggle one season, status is derived from how many are checked.
   const toggleSeason = useCallback((id, seasonIndex) => {
     setItems((prev) =>
       prev.map((p) => {
         if (p.id !== id || !Array.isArray(p.seasons)) return p
         const seasons = p.seasons.map((s, i) => (i === seasonIndex ? !s : s))
-        return stampCompletion(p, { ...p, seasons, status: deriveStatus(seasons) })
+        const next = stampCompletion(p, { ...p, seasons, status: deriveStatus(seasons) }, { stamp: false })
+        return pruneSeasonLogs(next)
       })
     )
   }, [])
@@ -149,12 +172,11 @@ export function useWatchlist() {
       prev.map((p) => {
         if (p.id !== id || !Array.isArray(p.seasons) || newCount <= p.seasons.length) return p
         const seasons = [...p.seasons, ...Array(newCount - p.seasons.length).fill(false)]
-        return stampCompletion(p, {
-          ...p,
-          seasons,
-          numberOfSeasons: newCount,
-          status: deriveStatus(seasons),
-        })
+        return stampCompletion(
+          p,
+          { ...p, seasons, numberOfSeasons: newCount, status: deriveStatus(seasons) },
+          { stamp: false }
+        )
       })
     )
   }, [])
@@ -166,6 +188,7 @@ export function useWatchlist() {
     setStatus,
     setCompletedAt,
     setRating,
+    logSeason,
     toggleSeason,
     updateSeasonCount,
     toggleTag,

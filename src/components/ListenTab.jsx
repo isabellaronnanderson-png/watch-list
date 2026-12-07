@@ -81,7 +81,7 @@ export default function ListenTab() {
         const hasTag = item.tags?.some((t) => filters.tags.has(t))
         if (!hasTag) return false
       }
-      if (filters.ratings.size > 0 && !filters.ratings.has(item.rating)) return false
+      if (filters.ratings.size > 0 && !filters.ratings.has(Math.floor(item.rating))) return false
       return true
     })
     list = [...list].sort((a, b) => {

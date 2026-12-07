@@ -69,6 +69,8 @@ Seven media tabs, in this order, plus the Diary view (see below). Every tab foll
 - Skip / Esc / clicking outside keeps the item done, dated today, with no rating. Saving a rating fires confetti.
 - The Diary reuses the same popup in `mode: 'edit'` (tap a day number) to change the date and rating; Cancel changes nothing.
 - `utils/entryInfo.js` (`describeEntry`) gives the type label, byline and cover for any tab; used by the popup and the Diary.
+- Ratings go in half-star steps (0.5 to 5): `StarRating` splits each star in two (left half = n - 0.5), tapping the current value
+  clears it; `StarDisplay` is the read-only version. Rating filter chips group by whole star (the 4 chip matches 4 and 4.5).
 - Cards still show `StarRating` for changing a rating later. The old inline rating prompt (`InlineRatingPrompt`,
   `justCompletedIds`, `pendingWasInProgress`, `isPendingRating`) was removed. Finished items now leave the default view
   immediately (they stay visible when a status or tag filter is active).
@@ -112,6 +114,11 @@ view over the existing lists, not a new data store, so there is **no new storage
 - Each of those hooks also exposes `setCompletedAt(id, ts)` so the Diary can correct a date (tap the day number).
 - `components/DiaryTab.jsx` mounts the five hooks, collects items that have `completedAt`, groups by month, filters by type.
   Tapping a day number opens the completion popup in edit mode.
+- **TV shows are logged per season.** Ticking a season in `SeasonStatusControl` / `TvStatusControl` opens the popup in
+  `mode: 'season'`; Save stores `{ season, rating, completedAt }` in the show's `seasonLogs` (via `logSeason`), and the Diary shows it as
+  "The Office – Season 1". Skip ticks the season without a diary entry. Unticking a season removes its entry (`pruneSeasonLogs`).
+  `toggleSeason` / `updateSeasonCount` call `stampCompletion(..., { stamp: false })`, so finishing a show does not also add a whole-show
+  entry. A TV show that already has `completedAt` (finished before this change) still appears as one whole-show entry.
 - Items finished **before** the Diary existed have no `completedAt` and are not shown. This is deliberate (the diary starts
   from the day it shipped). Articles and YouTube are not included (no done/rating flow).
 - Adding a new tab that has a done status: add its status to `DONE_STATUSES`, use `stampCompletion` in its `setStatus`,

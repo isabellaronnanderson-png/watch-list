@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useCompletion, closeCompletion } from '../utils/completionStore'
 import { describeEntry } from '../utils/entryInfo'
 import { burstConfetti } from '../utils/confetti'
+import StarRating from './StarRating'
 
 function toInputDate(ts) {
   const d = new Date(ts)
@@ -19,7 +20,7 @@ export default function CompletionModal() {
   const request = useCompletion()
   if (!request) return null
   // Keyed so the form starts fresh for every item it is opened for.
-  return <ModalBody key={`${request.kind}:${request.item.id}:${request.mode}`} request={request} />
+  return <ModalBody key={`${request.kind}:${request.item.id}:${request.mode}:${request.item.title}`} request={request} />
 }
 
 function ModalBody({ request }) {
@@ -28,10 +29,10 @@ function ModalBody({ request }) {
   const startTs = typeof item.completedAt === 'number' ? item.completedAt : Date.now()
 
   const [rating, setRating] = useState(item.rating || 0)
-  const [hover, setHover] = useState(0)
   const [date, setDate] = useState(toInputDate(startTs))
   const saveRef = useRef(null)
   const isEdit = mode === 'edit'
+  const isSeason = mode === 'season'
 
   useEffect(() => {
     const onKey = (e) => {
@@ -67,12 +68,10 @@ function ModalBody({ request }) {
     closeCompletion()
   }
 
-  const shown = hover || rating
-
   return (
     <div className="cm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeCompletion()}>
       <div className="cm-dialog" role="dialog" aria-modal="true" aria-labelledby="cm-heading">
-        <p className="cm-kicker">{isEdit ? 'Edit diary entry' : 'Added to your diary'}</p>
+        <p className="cm-kicker">{isEdit ? 'Edit diary entry' : isSeason ? 'Season finished' : 'Added to your diary'}</p>
         <div className="cm-item">
           <div className="cm-cover">{info.cover ? <img src={info.cover} alt="" /> : null}</div>
           <div className="cm-item-text">
@@ -88,21 +87,7 @@ function ModalBody({ request }) {
 
         <div className="cm-field">
           <span className="cm-label">Your rating</span>
-          <div className="cm-stars" onMouseLeave={() => setHover(0)}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={`cm-star${n <= shown ? ' is-filled' : ''}`}
-                onMouseEnter={() => setHover(n)}
-                onClick={() => setRating(n === rating ? 0 : n)}
-                aria-label={`${n} star${n > 1 ? 's' : ''}`}
-                aria-pressed={n === rating}
-              >
-                ★
-              </button>
-            ))}
-          </div>
+          <StarRating rating={rating} onSetRating={setRating} variant="modal" />
         </div>
 
         <label className="cm-field">
@@ -115,6 +100,10 @@ function ModalBody({ request }) {
             onChange={(e) => setDate(e.target.value)}
           />
         </label>
+
+        {isSeason ? (
+          <p className="cm-hint">Skip to tick the season off without adding it to your diary.</p>
+        ) : null}
 
         <div className="cm-actions">
           <button type="button" className="cm-secondary" onClick={closeCompletion}>

@@ -6,6 +6,7 @@ import { useAlbums } from '../hooks/useAlbums'
 import { useGameslist } from '../hooks/useGameslist'
 import { describeEntry } from '../utils/entryInfo'
 import { openCompletion } from '../utils/completionStore'
+import { StarDisplay } from './StarRating'
 
 const KINDS = [
   { id: 'watch', label: 'Watch', accent: '31, 63, 191' },
@@ -26,15 +27,21 @@ export default function DiaryTab() {
 
   const hooks = { watch, read, listen, albums, games }
 
-  function editEntry(kind, item) {
+  function editEntry(entry) {
+    const { kind, item, season } = entry
     const h = hooks[kind]
     openCompletion({
       mode: 'edit',
       kind,
-      item,
+      // For a season entry, show that season's own title, rating and date.
+      item: { ...item, title: entry.title, rating: entry.rating, completedAt: entry.completedAt },
       onSave: ({ rating, completedAt }) => {
-        h.setRating(item.id, rating)
-        h.setCompletedAt(item.id, completedAt)
+        if (season) {
+          h.logSeason(item.id, season, { rating, completedAt })
+        } else {
+          h.setRating(item.id, rating)
+          h.setCompletedAt(item.id, completedAt)
+        }
       },
     })
   }
@@ -52,14 +59,37 @@ export default function DiaryTab() {
     sources.forEach(([kind, items]) => {
       if (kindFilter !== 'all' && kindFilter !== kind) return
       items.forEach((item) => {
-        if (typeof item.completedAt === 'number') entries.push({ kind, item })
+        // TV shows are logged one season at a time ("The Office – Season 1").
+        if (kind === 'watch' && Array.isArray(item.seasonLogs)) {
+          item.seasonLogs.forEach((log) => {
+            entries.push({
+              kind,
+              item,
+              season: log.season,
+              key: `${kind}:${item.id}:s${log.season}`,
+              title: `${item.title} – Season ${log.season}`,
+              rating: log.rating,
+              completedAt: log.completedAt,
+            })
+          })
+        }
+        if (typeof item.completedAt === 'number') {
+          entries.push({
+            kind,
+            item,
+            key: `${kind}:${item.id}`,
+            title: item.title,
+            rating: item.rating,
+            completedAt: item.completedAt,
+          })
+        }
       })
     })
-    entries.sort((a, b) => b.item.completedAt - a.item.completedAt)
+    entries.sort((a, b) => b.completedAt - a.completedAt)
 
     const groups = []
     entries.forEach((entry) => {
-      const d = new Date(entry.item.completedAt)
+      const d = new Date(entry.completedAt)
       const key = `${d.getFullYear()}-${d.getMonth()}`
       let group = groups[groups.length - 1]
       if (!group || group.key !== key) {
@@ -111,11 +141,12 @@ export default function DiaryTab() {
               <span className="diary-month-count">{month.entries.length}</span>
             </h3>
             <ul className="diary-list">
-              {month.entries.map(({ kind, item }) => {
-                const entryKey = `${kind}:${item.id}`
+              {month.entries.map((entry) => {
+                const { kind, item } = entry
+                const entryKey = entry.key
                 const info = describeEntry(kind, item)
                 const accent = KIND_BY_ID[kind].accent
-                const d = new Date(item.completedAt)
+                const d = new Date(entry.completedAt)
                 return (
                   <li
                     key={entryKey}
@@ -126,7 +157,7 @@ export default function DiaryTab() {
                       <button
                         type="button"
                         className="diary-date-btn"
-                        onClick={() => editEntry(kind, item)}
+                        onClick={() => editEntry(entry)}
                         title="Edit date and rating"
                         aria-label={`Finished ${d.toLocaleDateString('en-GB')}. Edit date and rating`}
                       >
@@ -140,15 +171,15 @@ export default function DiaryTab() {
                       {info.cover ? <img src={info.cover} alt="" loading="lazy" /> : null}
                     </div>
                     <div className="diary-body">
-                      <div className="diary-entry-title">{item.title}</div>
+                      <div className="diary-entry-title">{entry.title}</div>
                       <div className="diary-entry-sub">
                         <span className="diary-tag">{info.tag}</span>
                         {info.sub ? <span>{info.sub}</span> : null}
                       </div>
                     </div>
-                    {item.rating > 0 ? (
-                      <div className="diary-stars" aria-label={`${item.rating} out of 5`}>
-                        {'★'.repeat(item.rating)}
+                    {entry.rating > 0 ? (
+                      <div className="diary-stars">
+                        <StarDisplay rating={entry.rating} />
                       </div>
                     ) : null}
                   </li>

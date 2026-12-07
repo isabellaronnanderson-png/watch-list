@@ -26,6 +26,7 @@ export default function WatchTab() {
     setStatus,
     setCompletedAt,
     setRating,
+    logSeason,
     toggleSeason,
     updateSeasonCount,
     toggleTag,
@@ -105,15 +106,19 @@ export default function WatchTab() {
     }
   }
 
+  // Each season you tick off can be logged to the diary as its own entry
+  // ("The Office - Season 1"). Unticking a season removes its entry.
   function handleToggleSeason(id, seasonIndex) {
     const item = items.find((i) => i.id === id)
     toggleSeason(id, seasonIndex)
-    if (item?.seasons) {
-      const willComplete =
-        !item.seasons[seasonIndex] && item.seasons.every((s, idx) => (idx === seasonIndex ? true : s))
-      if (willComplete) {
-        openCompletion({ kind: 'watch', item, onSave: (v) => saveCompletion(id, v) })
-      }
+    if (item?.seasons && !item.seasons[seasonIndex]) {
+      const season = seasonIndex + 1
+      openCompletion({
+        mode: 'season',
+        kind: 'watch',
+        item: { ...item, title: `${item.title} – Season ${season}`, rating: 0, completedAt: undefined },
+        onSave: (v) => logSeason(id, season, v),
+      })
     }
   }
 
@@ -160,7 +165,7 @@ export default function WatchTab() {
         const hasProvider = item.providerIds?.some((pid) => filters.providers.has(pid))
         if (!hasProvider) return false
       }
-      if (filters.ratings.size > 0 && !filters.ratings.has(item.rating)) return false
+      if (filters.ratings.size > 0 && !filters.ratings.has(Math.floor(item.rating))) return false
       return true
     })
 

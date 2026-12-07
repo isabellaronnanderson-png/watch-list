@@ -90,7 +90,7 @@ export default function GamesTab() {
         return false
       if (filters.modes.size > 0 && !item.modes?.some((m) => filters.modes.has(m))) return false
       if (filters.tags.size > 0 && !item.tags?.some((t) => filters.tags.has(t))) return false
-      if (filters.ratings.size > 0 && !filters.ratings.has(item.rating)) return false
+      if (filters.ratings.size > 0 && !filters.ratings.has(Math.floor(item.rating))) return false
       if (filters.lengths.size > 0) {
         const bucketMatch = LENGTH_BUCKETS.some(
           (b) => filters.lengths.has(b.id) && b.test(item.playtimeHours)
