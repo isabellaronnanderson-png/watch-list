@@ -102,7 +102,12 @@ export default function WatchTab() {
     const current = items.find((i) => i.id === id)
     setStatus(id, status)
     if (status === 'watched' && current && current.status !== 'watched') {
-      openCompletion({ kind: 'watch', item: current, onSave: (v) => saveCompletion(id, v) })
+      openCompletion({
+        kind: 'watch',
+        item: current,
+        onSave: (v) => saveCompletion(id, v),
+        onUndo: () => setStatus(id, current.status),
+      })
     }
   }
 
@@ -118,6 +123,7 @@ export default function WatchTab() {
         kind: 'watch',
         item: { ...item, title: `${item.title} – Season ${season}`, rating: 0, completedAt: undefined },
         onSave: (v) => logSeason(id, season, v),
+        onUndo: () => toggleSeason(id, seasonIndex),
       })
     }
   }

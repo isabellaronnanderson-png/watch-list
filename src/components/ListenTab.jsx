@@ -56,7 +56,12 @@ export default function ListenTab() {
     const current = items.find((i) => i.id === id)
     setStatus(id, status)
     if (status === 'listened' && current && current.status !== 'listened') {
-      openCompletion({ kind: 'listen', item: current, onSave: (v) => saveCompletion(id, v) })
+      openCompletion({
+        kind: 'listen',
+        item: current,
+        onSave: (v) => saveCompletion(id, v),
+        onUndo: () => setStatus(id, current.status),
+      })
     }
   }
 

@@ -66,6 +66,7 @@ Seven media tabs, in this order, plus the Diary view (see below). Every tab foll
 - Tabs open it from `handleSetStatus` (and, in Watch, `handleToggleSeason` when the last season completes) with
   `openCompletion({ kind, item, onSave })` from `utils/completionStore.js`. `onSave({ rating, completedAt })` calls the hook's
   `setRating` and `setCompletedAt`. Nothing is saved until she presses **Save** (so typing a date never commits early).
+- The × in the popup's corner undoes it: `onUndo` puts the previous status back (or unticks the season). In edit mode it just closes.
 - Skip / Esc / clicking outside keeps the item done, dated today, with no rating. Saving a rating fires confetti.
 - The Diary reuses the same popup in `mode: 'edit'` (tap a day number) to change the date and rating; Cancel changes nothing.
 - `utils/entryInfo.js` (`describeEntry`) gives the type label, byline and cover for any tab; used by the popup and the Diary.

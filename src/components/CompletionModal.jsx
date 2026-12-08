@@ -24,7 +24,7 @@ export default function CompletionModal() {
 }
 
 function ModalBody({ request }) {
-  const { kind, item, mode, onSave } = request
+  const { kind, item, mode, onSave, onUndo } = request
   const info = describeEntry(kind, item)
   const startTs = typeof item.completedAt === 'number' ? item.completedAt : Date.now()
 
@@ -46,6 +46,13 @@ function ModalBody({ request }) {
       document.body.style.overflow = prevOverflow
     }
   }, [])
+
+  // The X: back out completely. Undoes the "finished" change that opened the popup
+  // (or, when editing a diary entry, simply closes it).
+  function cancel() {
+    if (!isEdit && onUndo) onUndo()
+    closeCompletion()
+  }
 
   function save() {
     if (!date) return
@@ -71,6 +78,15 @@ function ModalBody({ request }) {
   return (
     <div className="cm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && closeCompletion()}>
       <div className="cm-dialog" role="dialog" aria-modal="true" aria-labelledby="cm-heading">
+        <button
+          type="button"
+          className="cm-close"
+          onClick={cancel}
+          aria-label={isEdit ? 'Close' : 'Cancel and undo'}
+          title={isEdit ? 'Close' : 'Cancel – undo marking as finished'}
+        >
+          ×
+        </button>
         <p className="cm-kicker">{isEdit ? 'Edit diary entry' : isSeason ? 'Season finished' : 'Added to your diary'}</p>
         <div className="cm-item">
           <div className="cm-cover">{info.cover ? <img src={info.cover} alt="" /> : null}</div>

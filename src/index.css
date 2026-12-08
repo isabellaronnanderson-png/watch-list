@@ -2270,6 +2270,7 @@ input:focus-visible,
 }
 
 .cm-dialog {
+  position: relative;
   width: min(100%, 380px);
   max-height: 100%;
   overflow-y: auto;
@@ -2429,4 +2430,25 @@ input:focus-visible,
 
 .cm-secondary:hover {
   border-color: var(--text);
+}
+
+.cm-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.cm-close:hover {
+  color: var(--text);
 }

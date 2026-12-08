@@ -65,7 +65,12 @@ export default function GamesTab() {
     const current = items.find((i) => i.id === id)
     setStatus(id, status)
     if (status === 'played' && current && current.status !== 'played') {
-      openCompletion({ kind: 'games', item: current, onSave: (v) => saveCompletion(id, v) })
+      openCompletion({
+        kind: 'games',
+        item: current,
+        onSave: (v) => saveCompletion(id, v),
+        onUndo: () => setStatus(id, current.status),
+      })
     }
   }
 

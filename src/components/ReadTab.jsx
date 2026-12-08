@@ -56,7 +56,12 @@ export default function ReadTab() {
     const current = items.find((i) => i.id === id)
     setStatus(id, status)
     if (status === 'read' && current && current.status !== 'read') {
-      openCompletion({ kind: 'read', item: current, onSave: (v) => saveCompletion(id, v) })
+      openCompletion({
+        kind: 'read',
+        item: current,
+        onSave: (v) => saveCompletion(id, v),
+        onUndo: () => setStatus(id, current.status),
+      })
     }
   }
 
