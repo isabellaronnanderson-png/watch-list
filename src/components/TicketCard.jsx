@@ -120,12 +120,27 @@ export default function TicketCard({
           <StarRating rating={item.rating} onSetRating={(r) => onSetRating(item.id, r)} />
           <div className="media-card-barcode" />
           <span className="media-card-ticket-no">Admit One · No. {ticketNumber(item.id)}</span>
-          <StatusStub
+          {isTv && inWatchingSection ? (
+            <SeasonStatusControl
+              seasons={item.seasons}
+              onToggleSeason={(seasonIndex) => onToggleSeason(item.id, seasonIndex)}
+              onSetStatus={(s) => onSetStatus(item.id, s)}
+            />
+          ) : isTv && !inWatchingSection ? (
+            <TvStatusControl
+              status={item.status}
+              seasons={item.seasons}
+              onSetStatus={(s) => onSetStatus(item.id, s)}
+              onToggleSeason={(seasonIndex) => onToggleSeason(item.id, seasonIndex)}
+            />
+          ) : (
+            <StatusStub
               statuses={WATCH_STATUSES}
               status={item.status}
               onSetStatus={(s) => onSetStatus(item.id, s)}
               labels={LABELS}
             />
+          )}
         </div>
       </div>
     </article>
